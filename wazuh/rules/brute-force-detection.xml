@@ -1,0 +1,43 @@
+<!--
+  Custom Wazuh Rules — Brute Force Detection
+  Project X — Home SOC Lab
+  
+  These rules detect credential brute-forcing via RDP and WinRM.
+  Place in: /var/ossec/etc/rules/local_rules.xml
+-->
+
+<group name="windows,brute_force,authentication">
+
+  <!-- Rule: Multiple failed Windows logon attempts (Event ID 4625) -->
+  <rule id="100001" level="10" frequency="5" timeframe="60">
+    <if_matched_sid>60122</if_matched_sid>
+    <description>Possible brute force attack: Multiple failed logon attempts detected</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_failed,brute_force</group>
+  </rule>
+
+  <!-- Rule: Successful login after multiple failures — possible successful brute force -->
+  <rule id="100002" level="12">
+    <if_matched_sid>100001</if_matched_sid>
+    <if_sid>60106</if_sid>
+    <description>Successful login after brute force attempt — possible account compromise</description>
+    <mitre>
+      <id>T1110</id>
+    </mitre>
+    <group>authentication_success,brute_force</group>
+  </rule>
+
+  <!-- Rule: WinRM brute force — multiple 4625 events on port 5985 -->
+  <rule id="100003" level="10" frequency="8" timeframe="30">
+    <if_matched_sid>60122</if_matched_sid>
+    <field name="win.system.channel">Security</field>
+    <description>WinRM brute force detected: High rate of failed authentication events</description>
+    <mitre>
+      <id>T1110.001</id>
+    </mitre>
+    <group>winrm,brute_force</group>
+  </rule>
+
+</group>

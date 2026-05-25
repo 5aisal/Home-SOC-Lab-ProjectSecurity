@@ -1,0 +1,52 @@
+<!--
+  Custom Wazuh Rules — Lateral Movement Detection
+  Project X — Home SOC Lab
+
+  These rules detect lateral movement patterns such as
+  logins originating from workstations and pass-the-hash activity.
+  Place in: /var/ossec/etc/rules/local_rules.xml
+-->
+
+<group name="windows,lateral_movement,authentication">
+
+  <!-- Rule: Logon from a non-standard source (workstation-to-workstation) -->
+  <!-- Event ID 4624 with Logon Type 3 (Network) from a workstation IP -->
+  <rule id="100010" level="12">
+    <if_sid>60106</if_sid>
+    <field name="win.eventdata.logonType">3</field>
+    <field name="win.eventdata.workstationName" type="pcre2">^(?!.*DC).*$</field>
+    <description>Lateral movement detected: Network logon from a workstation source</description>
+    <mitre>
+      <id>T1021.006</id>
+    </mitre>
+    <group>lateral_movement,network_logon</group>
+  </rule>
+
+  <!-- Rule: Evil-WinRM / WinRM remote shell session established -->
+  <!-- Event ID 4624 with logon type 3 and authentication package NTLM -->
+  <rule id="100011" level="12">
+    <if_sid>60106</if_sid>
+    <field name="win.eventdata.logonType">3</field>
+    <field name="win.eventdata.authenticationPackageName">NTLM</field>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)administrator</field>
+    <description>Possible Evil-WinRM session: Remote NTLM admin login detected</description>
+    <mitre>
+      <id>T1021.006</id>
+      <id>T1550.002</id>
+    </mitre>
+    <group>lateral_movement,winrm,remote_access</group>
+  </rule>
+
+  <!-- Rule: Admin share access (C$, ADMIN$) — common in lateral movement -->
+  <!-- Event ID 5140 — network share was accessed -->
+  <rule id="100012" level="10">
+    <if_sid>60135</if_sid>
+    <field name="win.eventdata.shareName" type="pcre2">(?i)(ADMIN\$|C\$|IPC\$)</field>
+    <description>Administrative share accessed — possible lateral movement activity</description>
+    <mitre>
+      <id>T1021.002</id>
+    </mitre>
+    <group>lateral_movement,share_access</group>
+  </rule>
+
+</group>

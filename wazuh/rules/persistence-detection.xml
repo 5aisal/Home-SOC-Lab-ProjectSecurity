@@ -1,0 +1,65 @@
+<!--
+  Custom Wazuh Rules — Persistence Detection
+  Project X — Home SOC Lab
+
+  These rules detect common persistence mechanisms:
+  new account creation, scheduled tasks, and log clearing.
+  Place in: /var/ossec/etc/rules/local_rules.xml
+-->
+
+<group name="windows,persistence,defense_evasion">
+
+  <!-- Rule: New local user account created (Event ID 4720) -->
+  <rule id="100020" level="12">
+    <if_sid>60144</if_sid>
+    <description>Persistence: New user account created on system</description>
+    <mitre>
+      <id>T1136.001</id>
+    </mitre>
+    <group>persistence,account_creation</group>
+  </rule>
+
+  <!-- Rule: User added to local Administrators group (Event ID 4732) -->
+  <rule id="100021" level="14">
+    <if_sid>60151</if_sid>
+    <field name="win.eventdata.targetUserName" type="pcre2">(?i)administrators</field>
+    <description>Privilege escalation: User added to local Administrators group</description>
+    <mitre>
+      <id>T1136.001</id>
+      <id>T1078.003</id>
+    </mitre>
+    <group>persistence,privilege_escalation,group_modification</group>
+  </rule>
+
+  <!-- Rule: Scheduled task created (Event ID 4698) -->
+  <rule id="100022" level="12">
+    <if_sid>60301</if_sid>
+    <description>Persistence: New scheduled task created — review for malicious intent</description>
+    <mitre>
+      <id>T1053.005</id>
+    </mitre>
+    <group>persistence,scheduled_task</group>
+  </rule>
+
+  <!-- Rule: Windows Event Log cleared (Event ID 1102 / 104) -->
+  <rule id="100023" level="15">
+    <if_sid>60210</if_sid>
+    <description>Defense Evasion: Windows Security Event Log was cleared</description>
+    <mitre>
+      <id>T1070.001</id>
+    </mitre>
+    <group>defense_evasion,log_cleared</group>
+  </rule>
+
+  <!-- Rule: Windows Defender disabled via PowerShell -->
+  <rule id="100024" level="14">
+    <if_sid>91801</if_sid>
+    <field name="win.eventdata.scriptBlockText" type="pcre2">(?i)DisableRealtimeMonitoring</field>
+    <description>Defense Evasion: Windows Defender real-time monitoring disabled via PowerShell</description>
+    <mitre>
+      <id>T1562.001</id>
+    </mitre>
+    <group>defense_evasion,antivirus_disabled</group>
+  </rule>
+
+</group>
